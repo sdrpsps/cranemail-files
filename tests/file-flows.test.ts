@@ -96,12 +96,12 @@ function fileItem(id: string): SmarterMailFileItem {
   }
 }
 
-function signIn(origin = 'https://site.example') {
+function signIn(origin = 'https://site.example', emailAddress = email) {
   return handleApiRequest(new Request('https://site.example/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Origin: origin },
     body: JSON.stringify({
-      username: email, password: 'test-password', serverUrl: 'https://custom-mail.example/',
+      username: emailAddress, password: 'test-password', serverUrl: 'https://custom-mail.example/',
     }),
   }))
 }
@@ -154,6 +154,13 @@ test('SmarterMail rejection and untrusted login origins do not create app sessio
   assert.equal(rejectedCredentials.headers.get('Set-Cookie'), null)
   assert.equal(authenticate.mock.callCount(), 1)
   assert.equal((await database.db.select().from(database.authSessions)).length, 1)
+})
+
+test('rejects a username without an email domain before contacting SmarterMail', async (t) => {
+  const authenticate = t.mock.method(SmarterMailClient.prototype, 'authenticateUser')
+  const response = await signIn('https://site.example', 'uploader')
+  assert.equal(response.status, 400)
+  assert.equal(authenticate.mock.callCount(), 0)
 })
 
 test('web uploads return a stored code, short URL, and absolute original URL', async () => {

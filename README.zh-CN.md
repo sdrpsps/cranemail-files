@@ -31,7 +31,7 @@ CraneMail Files 把你的 CraneMail workspace 存储变成一个方便查找和�
 
 ### 分享第一个文件
 
-1. 打开已部署的站点，使用 CraneMail 邮箱或用户名及密码登录。如果使用其他 CraneMail 服务器，展开 **Server Endpoint** 修改地址。
+1. 打开已部署的站点，使用 CraneMail 邮箱和密码登录。在 **Server Endpoint** 中选择 `us1.workspace.org` 或 `eu1.workspace.org`，也可以手动输入服务器地址。浏览器会记住你上次选择或输入的地址。
 2. 把文件拖到上传区域，点击选择文件，或直接粘贴剪贴板中的截图。
 3. 上传完成后点击 **Copy Link**。
 4. 把链接发给对方；需要插入文档时，选择 **Copy Markdown**。

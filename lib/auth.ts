@@ -20,16 +20,16 @@ const smarterMailLogin = {
       method: 'POST',
       use: [formCsrfMiddleware],
       body: z.object({
-        username: z.string().min(1, 'Username is required'),
+        username: z.string().trim().pipe(z.email({ pattern: z.regexes.html5Email })),
         password: z.string().min(1, 'Password is required'),
         serverUrl: z.string().optional(),
       }),
       metadata: { allowedMediaTypes: ['application/json'] },
     }, async (ctx) => {
-      const { username, password, serverUrl } = ctx.body
+      const { username: emailAddress, password, serverUrl } = ctx.body
       const resolvedServerUrl = resolveServerUrl(serverUrl)
       const client = new SmarterMailClient(resolvedServerUrl)
-      const result = await client.authenticateUser(username, password).catch((error: unknown) => {
+      const result = await client.authenticateUser(emailAddress, password).catch((error: unknown) => {
         if (error instanceof SmarterMailHttpError && (error.status === 401 || error.status === 403)) {
           throw new APIError('UNAUTHORIZED', { message: 'Authentication failed' })
         }

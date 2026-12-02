@@ -31,7 +31,7 @@ Need an account? You can use the maintainer's [NameCrane referral link](https://
 
 ### Share your first file
 
-1. Open the deployed site and sign in with your CraneMail email or username and password. Expand **Server Endpoint** if you use a different CraneMail server.
+1. Open the deployed site and sign in with your CraneMail email address and password. In **Server Endpoint**, choose `us1.workspace.org` or `eu1.workspace.org`, or enter your own server address. The browser remembers your last selection or address for the next sign-in.
 2. Drop files into the upload area, choose files, or paste a screenshot from your clipboard.
 3. Wait for the upload to finish, then choose **Copy Link**.
 4. Send the link to someone, or choose **Copy Markdown** to use it in a document.

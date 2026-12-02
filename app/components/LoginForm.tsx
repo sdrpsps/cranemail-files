@@ -17,7 +17,6 @@ import {
 import { BrandMark } from '@/app/components/BrandMark'
 import type { User } from '@/app/types/app'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -28,12 +27,14 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@/components/ui/collapsible'
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import {
   InputGroup,
   InputGroupAddon,
@@ -42,7 +43,40 @@ import {
 } from '@/components/ui/input-group'
 import { Spinner } from '@/components/ui/spinner'
 import { extractHostname } from '@/lib/format'
-import { cn } from '@/lib/utils'
+
+const US_SERVER_URL = 'https://us1.workspace.org'
+const DEFAULT_SERVER_URL =
+  normalizeServerUrl(process.env.NEXT_PUBLIC_SMARTERMAIL_URL ?? '') ?? US_SERVER_URL
+const SERVER_OPTIONS = [...new Set([
+  DEFAULT_SERVER_URL,
+  US_SERVER_URL,
+  'https://eu1.workspace.org',
+])]
+const SERVER_URL_STORAGE_KEY = 'cranemail_login_server_url'
+
+function normalizeServerUrl(value: string): string | null {
+  const address = value.trim()
+  if (!address || /\s/.test(address)) return null
+
+  try {
+    const url = new URL(address.includes('://') ? address : `https://${address}`)
+    if (!['https:', 'http:'].includes(url.protocol) ||
+      url.username || url.password || url.search || url.hash) return null
+
+    return url.href.replace(/\/+$/, '')
+  } catch {
+    return null
+  }
+}
+
+function readServerUrl(): string {
+  try {
+    return normalizeServerUrl(window.localStorage.getItem(SERVER_URL_STORAGE_KEY) ?? '') ??
+      DEFAULT_SERVER_URL
+  } catch {
+    return DEFAULT_SERVER_URL
+  }
+}
 
 interface LoginFormProps {
   onSuccess: (user: User) => void
@@ -52,14 +86,18 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [serverUrl, setServerUrl] = useState(
-    process.env.NEXT_PUBLIC_SMARTERMAIL_URL || 'https://us1.workspace.org',
-  )
-  const [showAdvanced, setShowAdvanced] = useState(false)
+  const [serverUrl, setServerUrl] = useState(readServerUrl)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
-  const activeHost = extractHostname(serverUrl)
+  function rememberServerUrl(value: string) {
+    setServerUrl(value)
+    try {
+      window.localStorage.setItem(SERVER_URL_STORAGE_KEY, value)
+    } catch {
+      // Sign-in still works when browser storage is unavailable.
+    }
+  }
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault()
@@ -68,6 +106,13 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       return
     }
 
+    const endpoint = normalizeServerUrl(serverUrl)
+    if (!endpoint) {
+      setError('Enter a valid server address.')
+      return
+    }
+
+    rememberServerUrl(endpoint)
     setError('')
     setSubmitting(true)
 
@@ -78,7 +123,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
         body: JSON.stringify({
           username: email.trim(),
           password,
-          serverUrl: serverUrl.trim(),
+          serverUrl: endpoint,
         }),
       })
 
@@ -131,7 +176,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           <FieldGroup className="gap-4">
             <Field>
               <FieldLabel htmlFor="email" className="text-xs">
-                Email or Username
+                Email address
               </FieldLabel>
               <InputGroup className="h-10 bg-background">
                 <InputGroupAddon>
@@ -139,7 +184,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
                 </InputGroupAddon>
                 <InputGroupInput
                   id="email"
-                  type="text"
+                  type="email"
                   autoComplete="username"
                   required
                   placeholder="name@yourdomain.com"
@@ -178,51 +223,54 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
               </InputGroup>
             </Field>
 
-            <Collapsible
-              open={showAdvanced}
-              onOpenChange={setShowAdvanced}
-              className="rounded-lg border border-border bg-background/60"
-            >
-              <CollapsibleTrigger className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-xs transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <span className="flex items-center gap-2 font-medium text-muted-foreground">
-                  <Globe className="size-3.5" />
-                  <span>Server Endpoint</span>
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Badge
-                    variant="secondary"
-                    className="max-w-44 truncate font-mono text-[11px]"
-                  >
-                    {activeHost}
-                  </Badge>
-                  <ChevronDown
-                    className={cn(
-                      'size-3.5 text-muted-foreground transition-transform duration-200',
-                      showAdvanced && 'rotate-180',
-                    )}
-                  />
-                </span>
-              </CollapsibleTrigger>
-
-              <CollapsibleContent className="border-t border-border px-3 pt-2.5 pb-3">
-                <Field>
-                  <FieldLabel
-                    htmlFor="server-url"
-                    className="text-xs text-muted-foreground"
-                  >
-                    SmarterMail Base URL
-                  </FieldLabel>
-                  <Input
-                    id="server-url"
-                    type="url"
-                    placeholder="https://us1.workspace.org"
-                    value={serverUrl}
-                    onChange={(e) => setServerUrl(e.target.value)}
-                    className="h-9 bg-background font-mono text-xs"
-                  />
-                </Field>
-              </CollapsibleContent>
-            </Collapsible>
+            <Field>
+              <FieldLabel htmlFor="server-url" className="text-xs">
+                Server Endpoint
+              </FieldLabel>
+              <InputGroup className="h-10 bg-background">
+                <InputGroupAddon>
+                  <Globe />
+                </InputGroupAddon>
+                <InputGroupInput
+                  id="server-url"
+                  inputMode="url"
+                  autoComplete="off"
+                  spellCheck={false}
+                  required
+                  placeholder="mail.example.com"
+                  value={serverUrl}
+                  onChange={(e) => setServerUrl(e.target.value)}
+                  onBlur={(e) => {
+                    const endpoint = normalizeServerUrl(e.currentTarget.value)
+                    if (endpoint) rememberServerUrl(endpoint)
+                  }}
+                />
+                <InputGroupAddon align="inline-end">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      aria-label="Choose a server"
+                      render={<InputGroupButton size="icon-xs" />}
+                    >
+                      <ChevronDown />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-auto">
+                      <DropdownMenuGroup>
+                        <DropdownMenuRadioGroup
+                          value={serverUrl}
+                          onValueChange={rememberServerUrl}
+                        >
+                          {SERVER_OPTIONS.map((url) => (
+                            <DropdownMenuRadioItem key={url} value={url}>
+                              {extractHostname(url)}
+                            </DropdownMenuRadioItem>
+                          ))}
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </InputGroupAddon>
+              </InputGroup>
+            </Field>
 
             <Button
               type="submit"
@@ -255,7 +303,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             Encrypted server-side credentials
           </span>
           <span className="text-[11px] leading-snug text-muted-foreground">
-            Your browser stores only an HttpOnly session cookie.
+            Your sign-in session uses an HttpOnly cookie.
           </span>
         </div>
       </CardFooter>
