@@ -68,14 +68,6 @@ export const telegramUpdates = sqliteTable('telegram_updates', {
   createdAt: text('createdAt').default(sql`(CURRENT_TIMESTAMP)`),
 }, (table) => [primaryKey({ columns: [table.botId, table.updateId] })])
 
-export const appSessions = sqliteTable('app_sessions', {
-  id: text('id').primaryKey(),
-  userId: text('userId').notNull(),
-  expiresAt: text('expiresAt').notNull(),
-  createdAt: text('createdAt').default(sql`(CURRENT_TIMESTAMP)`),
-  updatedAt: text('updatedAt').default(sql`(CURRENT_TIMESTAMP)`),
-})
-
 export const authSessions = sqliteTable('auth_sessions', {
   id: text('id').primaryKey(),
   token: text('token').notNull().unique(),
@@ -147,8 +139,4 @@ export const webUploads = sqliteTable('web_uploads', {
   createdAt: text('createdAt').notNull(),
 }, (table) => [primaryKey({ columns: [table.userId, table.requestId] })])
 
-export type UserRecord = typeof users.$inferSelect
-export type NewUserRecord = typeof users.$inferInsert
-export type BindTokenRecord = typeof bindTokens.$inferSelect
-export type SmarterMailSessionRecord = typeof smartermailSessions.$inferSelect
 export type UploadedFileRecord = typeof uploadedFiles.$inferSelect

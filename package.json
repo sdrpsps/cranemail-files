@@ -13,7 +13,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
-    "cf:deploy": "pnpm db:migrate:remote && wrangler deploy"
+    "db:sync": "dump=$(mktemp) || exit; trap 'rm -f \"$dump\"' EXIT; wrangler d1 export DB --remote --yes --output \"$dump\" && wrangler d1 execute DB --local --file \"$dump\"",
+    "cf:deploy": "pnpm db:migrate:remote && OPEN_NEXT_DEPLOY=true wrangler deploy"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",

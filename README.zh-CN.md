@@ -95,7 +95,9 @@ pnpm db:migrate
 pnpm dev
 ```
 
-打开 [localhost:8787](http://localhost:8787)，登录并上传一个小文件。开发服务器通过 `initOpenNextCloudflareForDev()` 使用 Wrangler 本地 D1 数据库和 `.dev.vars`，支持热更新。
+打开 [localhost:8787](http://localhost:8787)，登录并上传一个小文件。`pnpm db:migrate` 和开发服务器都使用 `wrangler.jsonc` 中的 `DB` 绑定，本地数据存放在 Wrangler 的 `.wrangler/state/` 中。OpenNext 为 `next dev` 提供绑定，并读取 `.dev.vars` 中的本地配置。
+
+如需用远程 D1 快照初始化空的本地 `DB`，先通过 `pnpm exec wrangler login` 登录，再运行 `pnpm db:sync`，然后启动开发服务器。Wrangler 会把快照导入默认的本地数据库。已有同名表时，导入会报冲突。导出期间，D1 会阻塞其他请求。如果本地分支有更新的迁移，导入后运行 `pnpm db:migrate`。
 
 ### 分享 Cloudflare Worker Preview
 
@@ -118,8 +120,8 @@ PREVIEW_ORIGIN=https://feature-login-cranemail-files.my-team.workers.dev \
 
 1. 运行 `pnpm exec wrangler login`，在 Cloudflare 账号创建 D1 数据库。在 `wrangler.jsonc` 里填写 Worker 名称和 D1 数据库 ID，使用 `DB` 作为 binding 名称。
 2. 在 `wrangler.jsonc` 的 `vars` 里设置正式 HTTPS 地址，再运行 `pnpm bundle`。配置已在 `secrets.required` 中声明两项必需的密钥名。
-3. 运行 `pnpm db:migrate:remote`（即 `wrangler d1 migrations apply DB --remote`），迁移生产 D1。
-4. 在 Cloudflare 控制台或配置中绑定自定义域名。运行 `pnpm cf:deploy`（会先执行远程 D1 迁移再运行 `wrangler deploy`，在 Workers Builds 中可将构建命令设为 `pnpm bundle`、部署命令设为 `pnpm cf:deploy`），复用现有的 Worker Secrets。首次部署新 Worker 时，可先通过 `pnpm exec wrangler deploy --secrets-file /path/to/production-secrets.json`，在仓库外的私有 JSON 文件中提供两项密钥的值。验证登录、小文件上传和生成的短链。
+3. 运行 `pnpm cf:deploy`，先应用生产 D1 尚未执行的迁移，再部署 Worker。在 Workers Builds 中将构建命令设为 `pnpm bundle`，部署命令设为 `pnpm cf:deploy`。首次部署新 Worker 时，运行 `pnpm cf:deploy --secrets-file /path/to/production-secrets.json`，通过仓库外的私有文件提供两项密钥。
+4. 在 Cloudflare 控制台或配置中绑定自定义域名。验证登录、小文件上传和生成的短链。
 
 网页上传由浏览器把文件送到 Worker，Worker 再流式封装为 CraneMail 的 multipart 请求。可上传大小受 [Workers 请求限制](https://developers.cloudflare.com/workers/platform/limits/)和 CraneMail 账号配额影响。
 

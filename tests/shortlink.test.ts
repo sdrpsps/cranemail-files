@@ -30,7 +30,10 @@ function requestCode(code: string) {
 }
 
 test('requests require explicit migrations and do not create tables', async () => {
-  await assert.rejects(requestCode('Unknown'), /D1 is not ready/)
+  await assert.rejects(requestCode('Unknown'), (error: unknown) =>
+    error instanceof Error && error.cause instanceof Error &&
+    /no such table: uploaded_files/.test(error.cause.message),
+  )
   const before = await database.binding.prepare("SELECT name FROM sqlite_schema WHERE name = 'uploaded_files'").all()
   assert.equal(before.results.length, 0)
   await database.migrate()

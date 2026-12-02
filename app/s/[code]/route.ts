@@ -1,4 +1,3 @@
-import { ensureDbInitialized } from '@/lib/db'
 import { getPublicUrl } from '@/lib/format'
 import { isValidShortCode, resolveShortCode } from '@/lib/shortlink'
 
@@ -16,7 +15,6 @@ export async function GET(
   })
   if (!isValidShortCode(code)) return notFound()
 
-  await ensureDbInitialized()
   const publicLink = await resolveShortCode(code)
   if (!publicLink) return notFound()
 

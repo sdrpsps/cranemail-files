@@ -35,6 +35,16 @@ before(async () => {
     database.binding.prepare("INSERT INTO app_sessions (id, userId, expiresAt) VALUES ('existing-session', 'legacy-owner', '2099-01-01T00:00:00.000Z')"),
     database.binding.prepare("INSERT INTO uploaded_files (id, email, fileName, shortCode) VALUES ('existing-file', 'legacy@example.com', 'existing.png', 'existing-short')"),
   ])
+  await database.migrate(6)
+  const createdAt = new Date('2026-01-01T00:00:00Z')
+  await database.db.insert(database.authSessions).values({
+    id: 'existing-auth-session',
+    token: 'existing-auth-token',
+    userId: 'legacy-owner',
+    createdAt,
+    updatedAt: createdAt,
+    expiresAt: new Date('2099-01-01T00:00:00Z'),
+  })
   await database.migrate()
   handleApiRequest = (await import('../lib/api')).handleApiRequest
   runtime = await import('../lib/bot/runtime')
@@ -158,10 +168,13 @@ test('bot management requires a signed-in account', async () => {
   assert.equal((await request('/telegram/bots', 'POST', undefined, { token: tokens[0] })).status, 401)
 })
 
-test('the consolidated migration preserves account data and removes obsolete Telegram configuration', async () => {
+test('migrations preserve account data and remove obsolete sessions and Telegram configuration', async () => {
   const [user] = await database.db.select().from(database.users).where(eq(database.users.id, 'legacy-owner'))
   assert.equal(user.email, 'legacy@example.com')
-  const session = await database.binding.prepare("SELECT userId FROM app_sessions WHERE id = 'existing-session'").first()
+  const legacyTable = await database.binding.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name = 'app_sessions'").first()
+  assert.equal(legacyTable, null)
+  const [session] = await database.db.select().from(database.authSessions)
+    .where(eq(database.authSessions.id, 'existing-auth-session'))
   assert.equal(session?.userId, 'legacy-owner')
   const [file] = await database.db.select().from(database.uploadedFiles).where(eq(database.uploadedFiles.id, 'existing-file'))
   assert.equal(file.fileName, 'existing.png')

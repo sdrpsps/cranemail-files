@@ -1,6 +1,5 @@
 import { Bot } from 'grammy'
 import type { Update } from 'grammy/types'
-import { ensureDbInitialized } from '../db'
 import { handleStartCommand } from './bind'
 import { getRequestedFilesPage, renderFileSearch, renderFilesList } from './files'
 import { getBotRuntime, telegramClientOptions } from './runtime'
@@ -64,7 +63,6 @@ async function showHelp(chatId: number) {
 }
 
 export async function handleTelegramUpdate(update: TelegramUpdate) {
-  await ensureDbInitialized()
   const runtime = getBotRuntime()
   if (!runtime.token) throw new Error('No Telegram bot configured.')
   // Per-request instances avoid shared mutable credentials in concurrent webhooks.

@@ -95,7 +95,9 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Open [localhost:8787](http://localhost:8787), sign in, and upload a small file. The dev server uses Wrangler's local D1 database and `.dev.vars` via `initOpenNextCloudflareForDev()` with instant HMR.
+Open [localhost:8787](http://localhost:8787), sign in, and upload a small file. Both `pnpm db:migrate` and the dev server use the `DB` binding in `wrangler.jsonc` with Wrangler's local state in `.wrangler/state/`. OpenNext provides access to the binding in `next dev` and loads local settings from `.dev.vars`.
+
+To start with a remote D1 snapshot, sign in with `pnpm exec wrangler login` and run `pnpm db:sync` against an empty local `DB` before starting the dev server. Wrangler imports the snapshot into its default local state. If a table already exists, the import reports a conflict. D1 blocks other requests while the export runs. Run `pnpm db:migrate` after importing if your checkout has newer migrations.
 
 ### Share a Cloudflare Worker Preview
 
@@ -118,8 +120,8 @@ Use a test CraneMail account and a separate test bot for write tests, since uplo
 
 1. Run `pnpm exec wrangler login` and create a D1 database in your Cloudflare account. In `wrangler.jsonc`, set your Worker name and D1 database ID, keeping the binding named `DB`.
 2. Set the public HTTPS origin in `wrangler.jsonc` under `vars`, then run `pnpm bundle`. The config lists the two required secret names under `secrets.required`.
-3. Run `pnpm db:migrate:remote` (`wrangler d1 migrations apply DB --remote`) to migrate your production D1.
-4. Configure your custom domain in the Cloudflare dashboard or config. Run `pnpm cf:deploy` (which runs remote D1 migrations followed by `wrangler deploy`; in Workers Builds, set the build command to `pnpm bundle` and the deploy command to `pnpm cf:deploy`) to reuse the existing Worker secrets. On the first deploy of a new Worker, use `pnpm exec wrangler deploy --secrets-file /path/to/production-secrets.json` and provide both values in that private JSON file outside the repository. Check sign-in, a small upload, and its short link.
+3. Run `pnpm cf:deploy` to apply pending migrations to production D1 and deploy the Worker. In Workers Builds, use `pnpm bundle` as the build command and `pnpm cf:deploy` as the deploy command. For the first deploy of a new Worker, run `pnpm cf:deploy --secrets-file /path/to/production-secrets.json` with both secret values in a private file outside the repository.
+4. Configure your custom domain in the Cloudflare dashboard or config. Check sign-in, a small upload, and its short link.
 
 The browser sends file bytes to the Worker, which streams them into a CraneMail multipart upload. File sizes depend on the [Workers request limits](https://developers.cloudflare.com/workers/platform/limits/) and the CraneMail account's limits.
 

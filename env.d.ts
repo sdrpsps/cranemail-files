@@ -1,4 +1,10 @@
+import type { AnyD1Database } from 'drizzle-orm/d1'
+
 declare global {
+  interface CloudflareEnv {
+    DB?: AnyD1Database
+  }
+
   namespace NodeJS {
     interface ProcessEnv {
       NEXT_PUBLIC_SITE_URL?: string

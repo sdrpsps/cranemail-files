@@ -26,9 +26,6 @@ before(async () => {
   database = await createTestDatabase()
   await database.migrate()
   await database.db.insert(database.users).values({ id: existingUserId, email })
-  await database.db.insert(database.appSessions).values({
-    id: 'legacy-session', userId: existingUserId, expiresAt: '2099-01-01T00:00:00.000Z',
-  })
   shortlinks = await import('../lib/shortlink')
   handleApiRequest = (await import('../lib/api')).handleApiRequest
   mock.method(SmarterMailClient.prototype, 'authenticateUser', async () => ({
@@ -143,7 +140,6 @@ test('Better Auth signs the session cookie and reuses the existing SmarterMail u
   assert.ok(Math.abs(lifetime - 30 * 24 * 60 * 60 * 1000) < 1_000)
   assert.equal((await getMe(cookie)).status, 200)
   assert.equal((await getMe(`${authCookie}=${session.token}`)).status, 401)
-  assert.equal((await getMe('app_session_id=legacy-session')).status, 401)
 })
 
 test('SmarterMail rejection and untrusted login origins do not create app sessions', async (t) => {

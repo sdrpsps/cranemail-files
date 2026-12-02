@@ -1,7 +1,6 @@
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { apiError } from '@/lib/response'
-import { ensureDbInitialized } from '@/lib/db'
 import authApp from './_routes/auth'
 import uploadApp from './_routes/upload'
 import filesApp from './_routes/files'
@@ -12,7 +11,6 @@ const app = new Hono().basePath('/api')
 
 app.use('*', async (c, next) => {
   c.header('X-Robots-Tag', 'noindex, nofollow')
-  await ensureDbInitialized()
   await next()
 })
 

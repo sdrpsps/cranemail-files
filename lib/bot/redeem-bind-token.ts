@@ -1,6 +1,6 @@
 import { and, eq, gt, isNull, ne, sql } from 'drizzle-orm'
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core'
-import type { CraneMailD1Database } from '../db/d1'
+import type { CraneMailD1Database } from '../db'
 import * as schema from '../db/schema'
 
 const { bindTokens, telegramBindings, telegramSelections, users } = schema

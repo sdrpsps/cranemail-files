@@ -43,6 +43,13 @@
       "when": 1795609264420,
       "tag": "0005_web_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796204476809,
+      "tag": "0006_drop_app_sessions",
+      "breakpoints": true
     }
   ]
 }
